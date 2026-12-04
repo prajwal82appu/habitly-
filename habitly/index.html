@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Habitly | Daily Habit Tracker</title>
-  <meta name="description" content="Habitly: a clean, responsive daily habit tracking application. Build consistency and track your streaks.">
+  <meta name="description" content="Habitly: a clean, responsive daily habit tracking application. Build consistency, track streaks, and review weekly progress.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -21,7 +21,7 @@
         <span class="brand-logo" aria-hidden="true">🔥</span>
         Habitly
       </h1>
-      <p class="date" id="current-date">Friday, 6 November</p>
+      <p class="date" id="current-date">Today</p>
     </div>
   </header>
 
@@ -62,17 +62,40 @@
           <p class="stat-value" id="stat-best-streak">0 days</p>
         </article>
         <article class="card stat-card">
-          <p class="stat-label">Completion rate</p>
-          <p class="stat-value" id="stat-percentage">0%</p>
+          <p class="stat-label">This week</p>
+          <p class="stat-value" id="stat-weekly-rate">0%</p>
         </article>
       </div>
 
       <!-- Animated Progress Bar -->
       <div class="progress-wrap">
-        <div class="progress-bar-bg" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
+        <div class="progress-bar-bg" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-label="Daily habit completion progress">
           <div class="progress-bar-fill" id="progress-bar-fill"></div>
         </div>
         <p class="progress-text" id="progress-text">0 of 0 habits completed today (0%)</p>
+      </div>
+    </section>
+
+    <!-- Weekly Progress Chart (Last 7 Days) -->
+    <section class="weekly-chart-section" aria-labelledby="weekly-chart-title">
+      <div class="card chart-card">
+        <div class="chart-header">
+          <div>
+            <h2 id="weekly-chart-title" class="section-title">Last 7 days</h2>
+            <p class="chart-subtitle">Daily completion percentage across all habits</p>
+          </div>
+          <span class="chart-legend">
+            <span class="legend-dot" aria-hidden="true"></span>
+            Today
+          </span>
+        </div>
+        <div
+          class="weekly-chart"
+          id="weekly-chart"
+          role="img"
+          aria-label="Weekly habit completion bar chart for the last 7 days"
+          title="Weekly habit completion bar chart for the last 7 days"
+        ></div>
       </div>
     </section>
 
@@ -80,7 +103,7 @@
     <section class="add-habit-section" aria-labelledby="add-habit-title">
       <div class="card add-habit-card">
         <h2 id="add-habit-title" class="section-title">Add a new habit</h2>
-        
+
         <form id="add-habit-form" class="add-habit-form" novalidate>
           <!-- Emoji Picker Row -->
           <div class="emoji-picker-wrap">
@@ -101,12 +124,12 @@
 
           <!-- Input and Add Button -->
           <div class="input-group">
-            <input 
-              type="text" 
-              id="habit-name-input" 
-              class="habit-input" 
-              placeholder="e.g. Morning Walk, Read 20 Pages..." 
-              maxlength="40" 
+            <input
+              type="text"
+              id="habit-name-input"
+              class="habit-input"
+              placeholder="e.g. Morning Walk, Read 20 Pages..."
+              maxlength="40"
               autocomplete="off"
               aria-label="Habit name"
               aria-describedby="habit-error-msg"
@@ -127,14 +150,29 @@
     <section class="habits" aria-labelledby="habits-title">
       <div class="habits-header">
         <h2 id="habits-title" class="section-title">Your habits</h2>
+
+        <!-- Filter Controls -->
+        <div class="filter-group" role="group" aria-label="Filter habits by status">
+          <button type="button" class="filter-btn active" data-filter="all" aria-pressed="true">All</button>
+          <button type="button" class="filter-btn" data-filter="done" aria-pressed="false">Done today</button>
+          <button type="button" class="filter-btn" data-filter="pending" aria-pressed="false">Pending</button>
+        </div>
       </div>
 
-      <!-- Empty State -->
+      <!-- Empty State (no habits created) -->
       <div id="empty-state" class="empty-state hidden">
         <div class="empty-icon" aria-hidden="true">🌱</div>
         <h3 class="empty-title">No habits yet! Start building better habits today.</h3>
         <p class="empty-desc">Consistency is the key to lasting change. Add your first habit above to begin tracking your daily streaks.</p>
         <button type="button" class="btn btn-secondary" id="btn-empty-add">+ Add Your First Habit</button>
+      </div>
+
+      <!-- Filtered Empty State (filter returns no matches) -->
+      <div id="filter-empty-state" class="empty-state hidden">
+        <div class="empty-icon" aria-hidden="true">🔍</div>
+        <h3 class="empty-title" id="filter-empty-title">No habits match this filter.</h3>
+        <p class="empty-desc" id="filter-empty-desc">Switch back to view all your habits or keep building your streak.</p>
+        <button type="button" class="btn btn-secondary" id="btn-reset-filter">Show All Habits</button>
       </div>
 
       <!-- Dynamic Habit Grid -->

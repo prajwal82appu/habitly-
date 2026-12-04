@@ -1,6 +1,6 @@
 /* ==========================================================
-   Habitly - Week 2 (Interactive Habit Tracker)
-   Preserving Week 1 Design Tokens & Enhancing Functionality
+   Habitly - Week 3 (Streaks, Weekly Chart, Filters & Polish)
+   Preserving Week 1 & 2 Design Tokens & Enhancing Analytics
    ========================================================== */
 
 /* ---------- Design tokens ---------- */
@@ -289,6 +289,130 @@ main {
   color: var(--text-muted);
 }
 
+/* ---------- Weekly 7-Day Bar Chart ---------- */
+.chart-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.chart-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.chart-subtitle {
+  margin: 2px 0 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.chart-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--teal-dark);
+  background: var(--teal-soft);
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+}
+
+.legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--success);
+}
+
+.weekly-chart {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  height: 190px;
+  padding: var(--space-2) 4px 4px;
+  border-bottom: 1px solid var(--card-border);
+}
+
+.chart-col {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.chart-percent {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.chart-bar-track {
+  width: 100%;
+  max-width: 48px;
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  background: #F1F5F9;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  padding: 2px;
+}
+
+.chart-bar-fill {
+  width: 100%;
+  min-height: 4px;
+  background: linear-gradient(180deg, var(--teal) 0%, var(--teal-dark) 100%);
+  border-radius: 6px;
+  transition: height 0.45s cubic-bezier(0.4, 0, 0.2, 1), background 0.2s ease;
+}
+
+.chart-bar-fill.is-zero {
+  background: #CBD5E1;
+  min-height: 4px;
+}
+
+.chart-col.is-today .chart-bar-track {
+  background: rgba(20, 184, 166, 0.12);
+  box-shadow: inset 0 0 0 1.5px rgba(20, 184, 166, 0.35);
+}
+
+.chart-col.is-today .chart-bar-fill {
+  background: linear-gradient(180deg, var(--success) 0%, var(--teal-dark) 100%);
+}
+
+.chart-col.is-today .chart-bar-fill.is-zero {
+  background: var(--teal);
+  opacity: 0.45;
+}
+
+.chart-day {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.chart-col.is-today .chart-day {
+  color: var(--teal-dark);
+  font-weight: 700;
+}
+
+.chart-col.is-today .chart-percent {
+  color: var(--navy);
+  font-weight: 700;
+}
+
 /* ---------- Add Habit Section ---------- */
 .add-habit-card {
   display: flex;
@@ -394,11 +518,56 @@ main {
   content: "⚠️";
 }
 
-/* ---------- Habit cards Grid ---------- */
+/* ---------- Habit cards Grid & Filter Bar ---------- */
 .habits {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+}
+
+.habits-header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.filter-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  background: #E2E8F0;
+  padding: 4px;
+  border-radius: var(--radius-sm);
+}
+
+.filter-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 7px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.filter-btn:hover {
+  color: var(--navy);
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.filter-btn.active {
+  background: var(--white);
+  color: var(--navy);
+  box-shadow: 0 1px 4px rgba(11, 31, 58, 0.12);
+}
+
+.filter-btn:focus-visible {
+  outline: 2px solid var(--teal-dark);
+  outline-offset: 2px;
 }
 
 .habit-grid {
@@ -492,7 +661,7 @@ main {
 
 .streak.streak-active {
   background: rgba(245, 158, 11, 0.15);
-  color: #D97706;
+  color: #B45309;
 }
 
 .badge-status {
@@ -796,6 +965,10 @@ main {
     gap: var(--space-3);
   }
 
+  .weekly-chart {
+    gap: var(--space-2);
+  }
+
   .input-group {
     flex-direction: row;
   }
@@ -804,6 +977,12 @@ main {
     width: auto;
     white-space: nowrap;
     padding-inline: var(--space-4);
+  }
+
+  .habits-header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
   }
 
   .habit-grid {
