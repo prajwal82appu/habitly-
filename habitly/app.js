@@ -1,13 +1,12 @@
 /**
- * Habitly - Week 3: Streaks, Weekly Chart & Filters
+ * Habitly - Week 4: Dark Mode, Animations, Mobile Polish & Accessibility
  * CodGen Frontend Development Internship
  *
- * Extends Week 2 with:
- * - Pure date, streak, weekly rate, and filter helper functions
- * - One-time data migration from legacy boolean completion flags
- * - Live 7-day completion bar chart built with plain CSS flex bars
- * - Persistent All / Done today / Pending filters
- * - Central render() pipeline from application state
+ * Extends Weeks 1-3 with:
+ * - Dark / Light theme management (localStorage "theme" + prefers-color-scheme)
+ * - Staggered habit card entrance animations
+ * - Complete button pop animation & streak bump feedback on state change
+ * - Accessible ARIA attributes and keyboard interactions
  */
 
 // ==========================================================
@@ -16,8 +15,9 @@
 
 const STORAGE_KEY = 'habitly_habits_v1';
 const FILTER_STORAGE_KEY = 'habitly_filter_v1';
+const THEME_STORAGE_KEY = 'theme';
 
-// Default habits for first-time visitors (preserving Week 1 & 2 defaults)
+// Default habits for first-time visitors (preserving Week 1-3 defaults)
 const DEFAULT_HABITS = [
   { id: 1, name: "Drink Water", emoji: "💧", completedDates: [] },
   { id: 2, name: "Read 20 Pages", emoji: "📖", completedDates: [] },
@@ -43,6 +43,12 @@ let habits = [];
 let currentFilter = 'all';
 let habitPendingDeleteId = null;
 let selectedEmoji = '💧';
+
+// UI animation tracking state
+let shouldAnimateCards = true;
+let newlyAddedHabitId = null;
+let poppedHabitId = null;
+const previousStreaks = new Map();
 
 // ==========================================================
 // 2. Pure Date, Streak, Analytics & Filter Functions
@@ -222,7 +228,61 @@ function escapeHTML(str) {
 }
 
 // ==========================================================
-// 3. Local Storage & One-Time Data Migration
+// 3. Theme Management (Dark Mode)
+// ==========================================================
+
+/**
+ * Resolves the preferred theme from localStorage or system preference.
+ * @returns {'dark'|'light'}
+ */
+function getPreferredTheme() {
+  try {
+    const stored = localStorage.getItem(THEME_STORAGE_KEY);
+    if (stored === 'dark' || stored === 'light') {
+      return stored;
+    }
+  } catch (error) {
+    console.warn("Could not read theme from localStorage:", error);
+  }
+
+  if (typeof window !== 'undefined' && window.matchMedia) {
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+  return 'light';
+}
+
+/**
+ * Applies the active theme to <html> and updates the header toggle button.
+ * @param {'dark'|'light'} theme
+ */
+function applyTheme(theme) {
+  const normalized = theme === 'dark' ? 'dark' : 'light';
+  document.documentElement.dataset.theme = normalized;
+
+  const toggleBtn = document.getElementById('btn-theme-toggle');
+  if (toggleBtn) {
+    const isDark = normalized === 'dark';
+    toggleBtn.setAttribute('aria-pressed', String(isDark));
+    toggleBtn.setAttribute('title', isDark ? 'Switch to light mode' : 'Switch to dark mode');
+  }
+}
+
+/**
+ * Toggles between light and dark theme and persists preference.
+ */
+function toggleTheme() {
+  const current = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+  const next = current === 'dark' ? 'light' : 'dark';
+  applyTheme(next);
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, next);
+  } catch (error) {
+    console.warn("Could not save theme to localStorage:", error);
+  }
+}
+
+// ==========================================================
+// 4. Local Storage & One-Time Data Migration
 // ==========================================================
 
 /**
@@ -280,7 +340,6 @@ function loadHabits() {
         return migratedHabits;
       }
     }
-    // First-time visitor: seed default habits
     const defaults = DEFAULT_HABITS.map(h => ({ ...h, completedDates: [...h.completedDates] }));
     saveHabitsToStorage(defaults);
     return defaults;
@@ -333,22 +392,31 @@ function saveFilter(filter) {
 }
 
 // ==========================================================
-// 4. Rendering & Core Habit Operations
+// 5. Rendering & Core Habit Operations
 // ==========================================================
 
 /**
  * Creates the DOM element for an individual habit card.
  * @param {Object} habit - { id, name, emoji, completedDates: [] }
+ * @param {number} index - Card index in current rendered grid
  * @returns {HTMLElement} card article element
  */
-function createHabitCard(habit) {
+function createHabitCard(habit, index = 0) {
   const today = getDateString(0);
   const isCompletedToday = Array.isArray(habit.completedDates) && habit.completedDates.includes(today);
   const streak = calculateStreak(habit.completedDates);
+  const prevStreak = previousStreaks.has(habit.id) ? previousStreaks.get(habit.id) : null;
+  const didStreakChange = prevStreak !== null && prevStreak !== streak;
 
   const card = document.createElement('article');
-  card.className = `card habit-card ${isCompletedToday ? 'completed' : ''}`;
+  const animateCard = shouldAnimateCards || newlyAddedHabitId === habit.id;
+  card.className = `card habit-card ${isCompletedToday ? 'completed' : ''} ${animateCard ? 'habit-card-enter' : ''}`.trim();
   card.setAttribute('data-id', habit.id);
+  if (animateCard) {
+    card.style.setProperty('--card-index', String(Math.min(index, 8)));
+  }
+
+  const shouldPopBtn = poppedHabitId === habit.id && isCompletedToday;
 
   card.innerHTML = `
     <div class="habit-card-header">
@@ -372,7 +440,7 @@ function createHabitCard(habit) {
     <div class="habit-card-body">
       <h3 class="habit-name">${escapeHTML(habit.name)}</h3>
       <div class="habit-badges">
-        <span class="streak ${streak > 0 ? 'streak-active' : ''}" title="${streak} day streak">
+        <span class="streak ${streak > 0 ? 'streak-active' : ''} ${didStreakChange ? 'streak-bump' : ''}" title="${streak} day streak">
           🔥 ${streak} day streak
         </span>
         ${isCompletedToday
@@ -384,7 +452,7 @@ function createHabitCard(habit) {
 
     <button
       type="button"
-      class="btn ${isCompletedToday ? 'btn-completed' : 'btn-complete'}"
+      class="btn ${isCompletedToday ? 'btn-completed' : 'btn-complete'} ${shouldPopBtn ? 'btn-pop' : ''}"
       data-action="complete"
       aria-pressed="${isCompletedToday}"
     >
@@ -394,6 +462,18 @@ function createHabitCard(habit) {
 
   const completeBtn = card.querySelector('[data-action="complete"]');
   completeBtn.addEventListener('click', () => completeHabit(habit.id));
+  if (shouldPopBtn) {
+    completeBtn.addEventListener('animationend', () => {
+      completeBtn.classList.remove('btn-pop');
+    }, { once: true });
+  }
+
+  const streakBadge = card.querySelector('.streak');
+  if (streakBadge && didStreakChange) {
+    streakBadge.addEventListener('animationend', () => {
+      streakBadge.classList.remove('streak-bump');
+    }, { once: true });
+  }
 
   const deleteBtn = card.querySelector('[data-action="delete"]');
   deleteBtn.addEventListener('click', () => openDeleteModal(habit.id, habit.name));
@@ -415,17 +495,16 @@ function renderHabits() {
 
   container.innerHTML = '';
 
-  // Case 1: User has zero habits at all
   if (!habits || habits.length === 0) {
     if (emptyState) emptyState.classList.remove('hidden');
     if (filterEmptyState) filterEmptyState.classList.add('hidden');
     container.classList.add('hidden');
+    previousStreaks.clear();
     return;
   }
 
   if (emptyState) emptyState.classList.add('hidden');
 
-  // Case 2: Filter returns zero matching habits
   const visibleHabits = filterHabits(habits, currentFilter);
   if (visibleHabits.length === 0) {
     if (filterEmptyState) {
@@ -444,18 +523,23 @@ function renderHabits() {
       filterEmptyState.classList.remove('hidden');
     }
     container.classList.add('hidden');
-    return;
+  } else {
+    if (filterEmptyState) filterEmptyState.classList.add('hidden');
+    container.classList.remove('hidden');
+
+    const fragment = document.createDocumentFragment();
+    visibleHabits.forEach((habit, index) => {
+      fragment.appendChild(createHabitCard(habit, index));
+    });
+
+    container.appendChild(fragment);
   }
 
-  if (filterEmptyState) filterEmptyState.classList.add('hidden');
-  container.classList.remove('hidden');
-
-  const fragment = document.createDocumentFragment();
-  visibleHabits.forEach(habit => {
-    fragment.appendChild(createHabitCard(habit));
+  // Sync streak history for bump detection on the next render
+  previousStreaks.clear();
+  habits.forEach(habit => {
+    previousStreaks.set(habit.id, calculateStreak(habit.completedDates));
   });
-
-  container.appendChild(fragment);
 }
 
 /**
@@ -578,6 +662,11 @@ function render() {
   renderHabits();
   updateSummary();
   renderWeeklyChart();
+
+  // Reset one-shot animation triggers after render
+  shouldAnimateCards = false;
+  newlyAddedHabitId = null;
+  poppedHabitId = null;
 }
 
 /**
@@ -596,9 +685,11 @@ function completeHabit(id) {
   const index = habit.completedDates.indexOf(today);
   if (index > -1) {
     habit.completedDates.splice(index, 1);
+    poppedHabitId = null;
     showToast(`"${habit.name}" marked incomplete`, 'info');
   } else {
     habit.completedDates.push(today);
+    poppedHabitId = id;
     showToast(`"${habit.name}" completed for today! 🎉`, 'success');
   }
 
@@ -641,6 +732,7 @@ function addHabit() {
   };
 
   habits.unshift(newHabit);
+  newlyAddedHabitId = newHabit.id;
   saveHabits();
   render();
 
@@ -673,12 +765,13 @@ function deleteHabit(id) {
 function setFilter(filter) {
   if (filter !== 'all' && filter !== 'done' && filter !== 'pending') return;
   currentFilter = filter;
+  shouldAnimateCards = true;
   saveFilter(filter);
   render();
 }
 
 // ==========================================================
-// 5. Delete Confirmation Modal
+// 6. Delete Confirmation Modal
 // ==========================================================
 
 function openDeleteModal(id, name) {
@@ -713,7 +806,7 @@ function confirmDelete() {
 }
 
 // ==========================================================
-// 6. Inline Errors & Toast Notifications
+// 7. Inline Errors & Toast Notifications
 // ==========================================================
 
 function showInlineError(message) {
@@ -757,7 +850,7 @@ function showToast(message, type = 'info') {
 }
 
 // ==========================================================
-// 7. Daily Motivational Quote (API with Fallback)
+// 8. Daily Motivational Quote (API with Fallback)
 // ==========================================================
 
 async function fetchDailyQuote() {
@@ -805,7 +898,7 @@ async function fetchDailyQuote() {
 }
 
 // ==========================================================
-// 8. Date Header Display
+// 9. Date Header Display
 // ==========================================================
 
 function updateHeaderDate() {
@@ -818,10 +911,15 @@ function updateHeaderDate() {
 }
 
 // ==========================================================
-// 9. Event Listeners & Initialization
+// 10. Event Listeners & Initialization
 // ==========================================================
 
 function setupEventListeners() {
+  const themeToggleBtn = document.getElementById('btn-theme-toggle');
+  if (themeToggleBtn) {
+    themeToggleBtn.addEventListener('click', toggleTheme);
+  }
+
   const addForm = document.getElementById('add-habit-form');
   if (addForm) {
     addForm.addEventListener('submit', (e) => {
@@ -840,8 +938,12 @@ function setupEventListeners() {
   const emojiBtns = document.querySelectorAll('.emoji-option');
   emojiBtns.forEach(btn => {
     btn.addEventListener('click', () => {
-      emojiBtns.forEach(b => b.classList.remove('active'));
+      emojiBtns.forEach(b => {
+        b.classList.remove('active');
+        b.setAttribute('aria-pressed', 'false');
+      });
       btn.classList.add('active');
+      btn.setAttribute('aria-pressed', 'true');
       selectedEmoji = btn.getAttribute('data-emoji') || '💧';
     });
   });
@@ -900,7 +1002,7 @@ function setupEventListeners() {
 }
 
 // ==========================================================
-// 10. DEV TESTS (Silent on pass via console.assert)
+// 11. DEV TESTS (Silent on pass via console.assert)
 // ==========================================================
 
 function runStreakDevTests() {
@@ -929,6 +1031,7 @@ function runStreakDevTests() {
 // App bootstrap
 document.addEventListener('DOMContentLoaded', () => {
   runStreakDevTests();
+  applyTheme(getPreferredTheme());
   updateHeaderDate();
   habits = loadHabits();
   currentFilter = loadFilter();

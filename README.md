@@ -1,8 +1,8 @@
 # Habitly 🔥 | Daily Habit Tracker
 
-**CodGen Frontend Development Internship – Week 3 Project**
+**CodGen Frontend Development Internship – Week 4 Project**
 
-Habitly is a clean, modern, and responsive habit-tracking web application built with vanilla HTML5, CSS3, and JavaScript (ES6+). It helps users build consistency, maintain streaks, visualize 7-day completion trends, and filter daily progress with zero external frameworks or build steps.
+Habitly is a clean, modern, and responsive habit-tracking web application built with vanilla HTML5, CSS3, and JavaScript (ES6+). It helps users build consistency, maintain streaks, visualize 7-day completion trends, filter daily progress, and switch effortlessly between light and dark themes with zero external frameworks or build steps.
 
 ---
 
@@ -14,15 +14,29 @@ Habitly is a clean, modern, and responsive habit-tracking web application built 
 
 ## ✨ Features Implemented
 
+### Week 4 Enhancements
+- **Dark Mode with Flash Prevention**:
+  - Accessible header icon toggle (`aria-label="Toggle dark mode"` and live `aria-pressed` state).
+  - All colors centralized into `:root` and `[data-theme='dark']` CSS variables (`--bg: #0B1220`, `--card: #14213A`, soft-white `--text: #E6EAF2`, teal accent `--teal: #14B8A6`).
+  - Inline `<head>` script resolves `localStorage.getItem('theme')` or `prefers-color-scheme: dark` before CSS paints to prevent theme flashing.
+- **Smooth Theme Transitions**: `0.3s ease` transitions across `background-color`, `color`, `border-color`, and `box-shadow` on body, cards, stats, buttons, and chart elements.
+- **CSS-Only Micro-Animations**:
+  - Staggered fade-in (`opacity` + `translateY`) for habit cards.
+  - Scale "pop" animation on the Complete button when marking a habit complete.
+  - 7-day chart bars grow upward from zero height on render.
+  - Streak badge "bump" animation whenever a habit's streak changes.
+  - Wrapped in `@media (prefers-reduced-motion: no-preference)` with full `@media (prefers-reduced-motion: reduce)` disable rules.
+- **Mobile Polish & Accessibility**:
+  - Overflow-free responsive layout verified down to `360px` width.
+  - All buttons and tappable controls meet `44px` minimum touch target sizing (`min-height: 44px`, and `44px × 44px` for icon buttons).
+  - WCAG AA (`>= 4.5:1`) color contrast across both light and dark themes, plus high-visibility `3px` teal `:focus-visible` outlines.
+
 ### Week 3 Enhancements
 - **Live Streak Counters**: Every habit card displays an active consecutive streak badge (e.g., `🔥 5 day streak`) that updates live on completion or undo.
-- **7-Day Weekly Bar Chart**: Plain-CSS responsive flex bar chart showing daily completion percentages over the last 7 days (`Mon`, `Tue`, ...), with percentages above each bar, a thin visible baseline at `0%`, smooth height transitions, and a highlighted `Today` column.
-- **Live Analytics Summary**:
-  - **Done today**: Completed vs. total habits (`X/Y`).
-  - **Best streak**: Highest active consecutive-day streak across all habits.
-  - **This week**: Overall 7-day completion rate (`completed habit-days / (habits × 7)`).
-- **Persistent Habit Filters**: Filter cards by **All**, **Done today**, or **Pending** with `aria-pressed` states, saved to `localStorage`, and automatically re-applied after add, complete, and delete actions. Includes friendly filtered empty states.
-- **One-Time Data Migration**: Automatically converts any legacy boolean completion flags (`doneToday`, `completed`, `isCompleted`) into the canonical `completedDates: ["YYYY-MM-DD"]` format on load.
+- **7-Day Weekly Bar Chart**: Plain-CSS responsive flex bar chart showing daily completion percentages over the last 7 days (`Mon`, `Tue`, ...), with percentages above each bar, a thin visible baseline at `0%`, and a highlighted `Today` column.
+- **Live Analytics Summary**: **Done today** (`X/Y`), **Best streak** (`X days`), and **This week** (`X%`).
+- **Persistent Habit Filters**: Filter cards by **All**, **Done today**, or **Pending** with `aria-pressed` states, saved to `localStorage`, and automatically re-applied after add, complete, and delete actions.
+- **One-Time Data Migration**: Automatically converts legacy boolean completion flags into `completedDates: ["YYYY-MM-DD"]` on load.
 - **Central `render()` Pipeline**: Redraws filter controls, habit cards, summary metrics, and the weekly chart from application state after every change.
 
 ### How Streaks Are Calculated
@@ -45,9 +59,9 @@ Streaks count consecutive local calendar days (`YYYY-MM-DD`) a habit has been co
 
 ```text
 habitly/
-├── index.html         # Semantic HTML5 markup, chart container, filters, modal
-├── style.css          # CSS3 design tokens, 7-day flex chart, responsive grid
-├── app.js             # Pure date/streak/analytics functions, state & central render()
+├── index.html         # Semantic HTML5 markup, inline theme script, chart, filters, modal
+├── style.css          # Light & dark CSS variables, animations, 360px mobile polish
+├── app.js             # Theme logic, pure date/streak/analytics functions & central render()
 └── README.md          # Project documentation and deployment guide
 ```
 
@@ -70,7 +84,7 @@ Then visit **`http://localhost:8000`**.
 
 ```bash
 git add .
-git commit -m "feat(week-3): add streaks, 7-day weekly bar chart, and habit filters"
+git commit -m "feat(week-4): add dark mode, animations, 360px mobile polish, and WCAG AA accessibility"
 git push origin main
 ```
 
